@@ -1,0 +1,21 @@
+name: Daily Canal+ Live Telegram Bot
+
+on:
+  schedule:
+    # يعمل الساعة 10:00 UTC = 11:00 صباحاً بتوقيت ألمانيا (شتوي CET)
+    - cron: '0 10 * * *'
+  workflow_dispatch: # لتشغيله يدوياً للتجربة
+
+jobs:
+  send-schedule:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4 pytz
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python bot.py
