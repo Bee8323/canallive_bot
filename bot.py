@@ -26,10 +26,10 @@ LEAGUES = [
 ]
 
 def get_today_matches():
-    tz = pytz.timezone("Europe/Berlin")
-    now_berlin = datetime.now(tz)
-    today_display = now_berlin.strftime("%Y-%m-%d")
-    today_espn = now_berlin.strftime("%Y%m%d")
+    tz = pytz.timezone("Asia/Dubai")
+    now_uae = datetime.now(tz)
+    today_display = now_uae.strftime("%Y-%m-%d")
+    today_espn = now_uae.strftime("%Y%m%d")
     matches = []
 
     for icon, league_name, path in LEAGUES:
@@ -43,20 +43,20 @@ def get_today_matches():
             for ev in events:
                 name = ev.get("name", "")
                 date_str = ev.get("date", "")  # مثال: 2026-12-21T20:00Z
-                time_cet = "غير محدد"
+                time_uae = "غير محدد"
 
                 if date_str:
                     try:
                         dt_utc = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-                        dt_berlin = dt_utc.astimezone(tz)
-                        time_cet = dt_berlin.strftime("%H:%M")
+                        dt_uae = dt_utc.astimezone(tz)
+                        time_uae = dt_uae.strftime("%H:%M")
                     except Exception:
                         pass
 
                 if name:
                     matches.append(
                         f"{icon} <b>{name}</b>\n"
-                        f"   🏆 {league_name} | ⏰ {time_cet} (CET)"
+                        f"   🏆 {league_name} | ⏰ {time_uae} (بتوقيت الإمارات)"
                     )
         except Exception:
             continue
@@ -68,7 +68,7 @@ def build_message():
     header = (
         f"📺 <b>جدول المباريات اليومية لباقة Canal+ Live (1–19)</b>\n"
         f"📅 التاريخ: <b>{today_display}</b>\n"
-        f"⏰ التوقيت: ألمانيا (CET)\n"
+        f"⏰ التوقيت: الإمارات (GST)\n"
         f"━━━━━━━━━━━━━━━━\n"
     )
 
