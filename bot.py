@@ -10,49 +10,74 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; CanalLiveBot/1.0)"
 }
 
+# أسماء البطولات التي نريد إظهارها (يمكنك إضافة أو تعديل أي اسم)
+ALLOWED_KEYWORDS = [
+    # كرة القدم
+    "premier league",
+    "champions league",
+    "ligue 1",
+    "europa league",
+    "conference league",
+    "fa cup",
+    # الركبي
+    "top 14",
+    "pro d2",
+    "rugby",
+    "six nations",
+    "champions cup",
+    "challenge cup",
+]
+
 def get_today_matches():
     tz = pytz.timezone("Europe/Berlin")
     today_iso = datetime.now(tz).strftime("%Y-%m-%d")
     matches = []
+    seen = set()
 
-    # الدوريات والبطولات (كرة قدم + ركبي) التي تنقلها باقة Canal+
-    # الأيقونة + اسم البطولة + رقم الـ ID في TheSportsDB
-    competitions = [
-        # كرة القدم
-        ("⚽", "الدوري الإنجليزي", "4328"),
-        ("⚽", "دوري أبطال أوروبا", "4480"),
-        ("⚽", "الدوري الفرنسي", "4334"),
-        # الركبي (Rugby)
-        ("🏉", "ركبي - Top 14 الفرنسي", "4430"),
-        ("🏉", "ركبي - Pro D2 الفرنسي", "4431"),
-        ("🏉", "ركبي - دوري أبطال أوروبا", "4414"),
-    ]
+    # نطلب جميع مباريات كرة القدم والركبي لليوم مباشرة
+    sports = [("⚽", "Soccer"), ("🏉", "Rugby")]
 
-    for icon, comp_name, comp_id in competitions:
+    for icon, sport in sports:
         try:
-            url = f"https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d={today_iso}&l={comp_id}"
+            url = f"https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d={today_iso}&s={sport}"
             res = requests.get(url, headers=HEADERS, timeout=15)
             res.raise_for_status()
             data = res.json()
             events = data.get("events") or []
+
             for ev in events:
+                league = ev.get("strLeague", "")
                 home = ev.get("strHomeTeam", "")
                 away = ev.get("strAwayTeam", "")
-                time_utc = ev.get("strTime", "")[:5]  # HH:MM
-                if home and away:
-                    # تحويل الوقت من UTC إلى توقيت ألمانيا (شتوي +1)
-                    if time_utc and ":" in time_utc:
-                        h, m = map(int, time_utc.split(":"))
-                        h_cet = (h + 1) % 24
-                        time_str = f"{h_cet:02d}:{m:02d}"
-                    else:
-                        time_str = "غير محدد"
-                    matches.append(
-                        f"{icon} <b>{home} × {away}</b>\n"
-                        f"   🏆 {comp_name} | ⏰ {time_str} (CET)"
-                    )
-        except Exception:
-            continue
+                time_utc = (ev.get("strTime") or "")[:5]  # HH:MM
+
+                if not home or not away:
+                    continue
+
+                # فلترة حسب البطولات المطلوبة فقط
+                league_lower = league.lower()
+                if not any(kw in league_lower for kw in ALLOWED_KEYWORDS):
+                    continue
+
+                key = f"{home}-{away}"
+                if key in seen:
+                    continue
+                seen.add(key)
+
+                # تحويل الوقت من UTC إلى توقيت ألمانيا (شتوي +1)
+                if time_utc and ":" in time_utc:
+                    h, m = map(int, time_utc.split(":"))
+                    h_cet = (h + 1) % 24
+                    time_str = f"{h_cet:02d}:{m:02d}"
+                else:
+                    time_str = "غير محدد"
+
+                matches.append(
+                    f"{icon} <b>{home} × {away}</b>\n"
+                    f"   🏆 {league} | ⏰ {time_str} (CET)"
+                )
+        except Exception as e:
+            matches.append(f"⚠️ خطأ في جلب {sport}: {e}")
 
     return today_iso, matches
 
@@ -66,7 +91,7 @@ def build_message():
     )
 
     if matches:
-        body = "\n\n".join(matches)
+        body = "\n\n".join(matches[:25])
     else:
         body = "ℹ️ لا توجد مباريات كرة قدم أو ركبي مسجّلة اليوم ضمن البطولات المتابعة."
 
